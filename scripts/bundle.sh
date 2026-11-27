@@ -1,0 +1,26 @@
+#!/bin/zsh
+# Builds a universal (Apple silicon + Intel) release binary and wraps it in build/MacCalendar.app.
+# Signs ad-hoc by default; set SIGN_IDENTITY="Developer ID Application: ..." to sign for distribution.
+set -euo pipefail
+cd "$(dirname "$0")/.."
+
+arch_flags=(--arch arm64 --arch x86_64)
+swift build -c release --product MacCalendar $arch_flags
+bin="$(swift build -c release $arch_flags --show-bin-path)/MacCalendar"
+app="build/MacCalendar.app"
+
+rm -rf "$app"
+mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
+cp "$bin" "$app/Contents/MacOS/MacCalendar"
+cp Resources/Info.plist "$app/Contents/Info.plist"
+cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
+
+identity="${SIGN_IDENTITY:--}"
+if [[ $identity == - ]]; then
+    codesign --force --sign - "$app"
+else
+    codesign --force --options runtime --timestamp --sign "$identity" "$app"
+fi
+
+echo "Built $app"
+echo "Install (needed for Launch at login): cp -R $app /Applications/"
