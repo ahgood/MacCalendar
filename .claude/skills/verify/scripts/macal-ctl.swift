@@ -163,6 +163,13 @@ func treeLines(_ pid: pid_t) -> [String] {
     return lines
 }
 
+func postHardwareRightClick(at point: CGPoint) {
+    for type in [CGEventType.rightMouseDown, .rightMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .right)?
+            .post(tap: .cghidEventTap)
+    }
+}
+
 func postKey(_ pid: pid_t, _ keyCode: CGKeyCode) {
     for down in [true, false] {
         CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: down)?.postToPid(pid)
@@ -285,14 +292,14 @@ case "close":
 case "menu":
     let pid = requireInstance()
     if statusMenu(pid) != nil { print("already open"); exit(0) }
-    guard let item = statusItem(pid), let rect = frame(item) else { fail("menu bar icon not found (Accessibility granted?)") }
     let cursor = CGEvent(source: nil)?.location
-    // The app opens this menu from a mouse event monitor, so only a real right-click reaches it.
-    for type in [CGEventType.rightMouseDown, .rightMouseUp] {
-        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: rect.midX, y: rect.midY),
-                mouseButton: .right)?.post(tap: .cghidEventTap)
+    // A right-click in the first moments after launch can go unanswered, so a miss gets one retry.
+    let opened = [1.5, 3].contains { timeout in
+        guard let item = statusItem(pid), let rect = frame(item) else { fail("menu bar icon not found (Accessibility granted?)") }
+        postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
+        return poll(timeout: timeout) { statusMenu(pid) != nil }
     }
-    guard poll(timeout: 3, { statusMenu(pid) != nil }) else { fail("menu did not open") }
+    guard opened else { fail("menu did not open") }
     if let cursor { CGWarpMouseCursorPosition(cursor) }
     print("menu open")
 
