@@ -1,8 +1,8 @@
 import AppKit
 import CalendarCore
 
-/// MenuBarExtra has no API for a right-click, so a local event monitor sees clicks on the status
-/// bar button before SwiftUI does and routes them between the calendar and About.
+/// MenuBarExtra has no API for a right-click, so a local event monitor sees secondary clicks on the
+/// status bar button before SwiftUI does. Plain clicks pass through untouched.
 @MainActor
 final class StatusClickRouter {
     private var monitor: Any?
@@ -15,12 +15,10 @@ final class StatusClickRouter {
     }
 
     private static func handle(_ event: NSEvent, panel: PanelModel) -> Bool {
-        guard let button = statusBarButton(in: event.window?.contentView?.superview) else { return false }
         let isSecondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
-        let outcome = route(isSecondary ? .secondary : .primary, window: panel.window)
-        if let content = outcome.show { panel.content = content }
-        if outcome.window == .toggle { button.performClick(nil) }
-        return outcome.consumesEvent
+        guard isSecondary, let button = statusBarButton(in: event.window?.contentView?.superview) else { return false }
+        if panel.state.secondaryClick() == .toggleWindow { button.performClick(nil) }
+        return true
     }
 
     private static func statusBarButton(in view: NSView?) -> NSStatusBarButton? {

@@ -5,19 +5,7 @@ import SwiftUI
 
 @Observable @MainActor
 final class PanelModel {
-    var content = PanelContent.calendar
-    private(set) var isOpen = false
-
-    var window: PanelWindow { isOpen ? .open(content) : .closed }
-
-    func didOpen() { isOpen = true }
-
-    /// An Accessibility press opens the window without a click the router sees, so every close
-    /// leaves the calendar waiting.
-    func didClose() {
-        isOpen = false
-        content = .calendar
-    }
+    var state = PanelState()
 }
 
 struct PanelRoot: View {
@@ -31,17 +19,17 @@ struct PanelRoot: View {
         // A ZStack, not a Group, so these modifiers attach once to the window's content and do not
         // fire again when the content swaps in place.
         ZStack {
-            switch panel.content {
+            switch panel.state.content {
             case .calendar: CalendarPanel(clock: clock)
             case .about: AboutPanel()
             }
         }
         .onAppear {
-            panel.didOpen()
+            panel.state.opened()
             escapeMonitor.start { dismiss() }
         }
         .onDisappear {
-            panel.didClose()
+            panel.state.closed()
             escapeMonitor.stop()
         }
     }

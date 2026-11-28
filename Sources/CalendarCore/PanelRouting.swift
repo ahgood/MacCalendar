@@ -7,29 +7,44 @@ public enum PanelWindow: Equatable, Sendable {
     case open(PanelContent)
 }
 
-public enum StatusClick: Sendable {
-    case primary, secondary
+/// What a right-click or Control-click on the menu bar icon does to the window. Either way the
+/// click is consumed; a plain click always goes to SwiftUI.
+public enum SecondaryClickAction: Equatable, Sendable {
+    /// Open the window on About, or close it when About is showing.
+    case toggleWindow
+    /// The calendar is showing, so About replaces it in the open window.
+    case keepWindow
 }
 
-public enum WindowAction: Sendable {
-    case passThrough
-    case toggle
-    case keep
-}
+/// The calendar and About share one window, so only one is ever open. Every close leaves the
+/// calendar waiting, because an Accessibility press opens the window without a click to route.
+public struct PanelState: Equatable, Sendable {
+    public private(set) var content = PanelContent.calendar
+    public private(set) var isOpen = false
 
-public struct ClickOutcome: Equatable, Sendable {
-    public let show: PanelContent?
-    public let window: WindowAction
+    public init() {}
 
-    public var consumesEvent: Bool { window != .passThrough }
-}
+    public var window: PanelWindow { isOpen ? .open(content) : .closed }
 
-public func route(_ click: StatusClick, window: PanelWindow) -> ClickOutcome {
-    switch (click, window) {
-    case (.primary, .closed): ClickOutcome(show: .calendar, window: .passThrough)
-    case (.primary, .open): ClickOutcome(show: nil, window: .passThrough)
-    case (.secondary, .closed): ClickOutcome(show: .about, window: .toggle)
-    case (.secondary, .open(.about)): ClickOutcome(show: nil, window: .toggle)
-    case (.secondary, .open(.calendar)): ClickOutcome(show: .about, window: .keep)
+    public mutating func secondaryClick() -> SecondaryClickAction {
+        switch window {
+        case .open(.calendar):
+            content = .about
+            return .keepWindow
+        case .closed:
+            content = .about
+            return .toggleWindow
+        case .open(.about):
+            return .toggleWindow
+        }
+    }
+
+    public mutating func opened() {
+        isOpen = true
+    }
+
+    public mutating func closed() {
+        isOpen = false
+        content = .calendar
     }
 }

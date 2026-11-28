@@ -1,33 +1,44 @@
 import Testing
 @testable import CalendarCore
 
-@Test func primaryClickOnClosedWindowOpensTheCalendarThroughSwiftUI() {
-    let outcome = route(.primary, window: .closed)
-    #expect(outcome == ClickOutcome(show: .calendar, window: .passThrough))
-    #expect(!outcome.consumesEvent)
-}
-
-@Test(arguments: [PanelContent.calendar, .about])
-func primaryClickOnOpenWindowLetsSwiftUICloseIt(shown: PanelContent) {
-    let outcome = route(.primary, window: .open(shown))
-    #expect(outcome == ClickOutcome(show: nil, window: .passThrough))
-    #expect(!outcome.consumesEvent)
-}
-
 @Test func secondaryClickOnClosedWindowOpensAbout() {
-    let outcome = route(.secondary, window: .closed)
-    #expect(outcome == ClickOutcome(show: .about, window: .toggle))
-    #expect(outcome.consumesEvent)
+    var state = PanelState()
+    #expect(state.secondaryClick() == .toggleWindow)
+    state.opened()
+    #expect(state.window == .open(.about))
 }
 
 @Test func secondaryClickOnAboutClosesIt() {
-    let outcome = route(.secondary, window: .open(.about))
-    #expect(outcome == ClickOutcome(show: nil, window: .toggle))
-    #expect(outcome.consumesEvent)
+    var state = PanelState()
+    _ = state.secondaryClick()
+    state.opened()
+    #expect(state.secondaryClick() == .toggleWindow)
+    state.closed()
+    #expect(state.window == .closed)
 }
 
 @Test func secondaryClickOnCalendarSwapsToAboutInPlace() {
-    let outcome = route(.secondary, window: .open(.calendar))
-    #expect(outcome == ClickOutcome(show: .about, window: .keep))
-    #expect(outcome.consumesEvent)
+    var state = PanelState()
+    state.opened()
+    #expect(state.secondaryClick() == .keepWindow)
+    #expect(state.window == .open(.about))
+}
+
+@Test func reopeningWithoutAClickShowsTheCalendarAfterAbout() {
+    var state = PanelState()
+    _ = state.secondaryClick()
+    state.opened()
+    state.closed()
+    state.opened()
+    #expect(state.window == .open(.calendar))
+}
+
+@Test func onlyOneContentIsEverOpen() {
+    var state = PanelState()
+    state.opened()
+    _ = state.secondaryClick()
+    #expect(state.window == .open(.about))
+    _ = state.secondaryClick()
+    state.closed()
+    #expect(state.window == .closed)
 }
