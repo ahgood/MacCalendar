@@ -1,6 +1,6 @@
 # Footer: launch at login
 
-The panel footer holds a `Today` button and a checkbox that adds MacCalendar to the macOS login items. Quitting the app is in the menu bar icon's right-click menu (see [status-menu.md](./status-menu.md)), not in the footer.
+The panel footer holds a `Today` button and a checkbox that adds MacCalendar to the macOS login items. Quitting the app is in the About view that a right-click on the menu bar icon opens (see [status-menu.md](./status-menu.md)), not in the footer.
 
 ## Sub-features
 

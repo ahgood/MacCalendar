@@ -7,11 +7,11 @@ let usageText = """
 usage: macal-ctl <command> --run <dir> [options]
   launch [--locale <id>]       build, bundle, and start an isolated instance in <dir>/instance
   doctor                       read-only health check of that instance
-  open                         click the menu bar icon (opens the panel)
-  close [--via esc|icon]       dismiss the menu, or the panel with Esc (default) or a second icon click
-  menu                         right-click the menu bar icon (opens its menu)
-  tree [--out <file>]          print the menu's and panel's accessibility tree (and save it)
-  press --label <text>         press the control or menu item whose title, description, or help is <text>
+  open                         click the menu bar icon (opens the panel on the calendar)
+  close [--via esc|icon|right-click]   close the panel with Esc (default), an icon click, or a right-click
+  menu                         right-click the menu bar icon (opens the panel on About)
+  tree [--out <file>]          print the panel's accessibility tree (and save it)
+  press --label <text>         press the control whose title, description, or help is <text>
   scroll --lines <n>           mouse-wheel over the app; negative = wheel down = next month
   scroll --pixels <n>          one precise, phaseless scroll event (smooth-scroll mice and utilities)
   wait-text --text <s> [--timeout <sec>]   wait until the tree contains <s>
@@ -112,10 +112,6 @@ func statusItem(_ pid: pid_t) -> AXUIElement? {
     return children(bar as! AXUIElement).first
 }
 
-func statusMenu(_ pid: pid_t) -> AXUIElement? {
-    statusItem(pid).flatMap { children($0).first { string($0, kAXRoleAttribute) == kAXMenuRole } }
-}
-
 func panelWindows(_ pid: pid_t) -> [AXUIElement] {
     (attribute(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement]) ?? []
 }
@@ -145,14 +141,7 @@ func walk(_ element: AXUIElement, depth: Int = 0, _ visit: (AXUIElement, Int) ->
 
 func treeLines(_ pid: pid_t) -> [String] {
     var lines: [String] = []
-    if let item = statusItem(pid) {
-        lines.append("status-item: " + describe(item))
-        for child in children(item) {
-            walk(child, depth: 1) { element, depth in
-                lines.append(String(repeating: "  ", count: depth) + describe(element))
-            }
-        }
-    }
+    if let item = statusItem(pid) { lines.append("status-item: " + describe(item)) }
     let windows = panelWindows(pid)
     if windows.isEmpty { lines.append("panel: closed") }
     for window in windows {
@@ -161,6 +150,10 @@ func treeLines(_ pid: pid_t) -> [String] {
         }
     }
     return lines
+}
+
+func showsAbout(_ pid: pid_t) -> Bool {
+    treeLines(pid).contains { $0.contains("value=\"Version ") }
 }
 
 func postHardwareRightClick(at point: CGPoint) {
@@ -274,17 +267,17 @@ case "open":
 
 case "close":
     let pid = requireInstance()
-    if let menu = statusMenu(pid) {
-        AXUIElementPerformAction(menu, kAXCancelAction as CFString)
-        guard poll(timeout: 3, { statusMenu(pid) == nil }) else { fail("menu did not close") }
-        print("menu closed")
-        exit(0)
-    }
     if panelWindows(pid).isEmpty { print("already closed"); exit(0) }
-    if option("--via") == "icon" {
+    switch option("--via") {
+    case "icon":
         guard let item = statusItem(pid) else { fail("menu bar icon not found") }
         AXUIElementPerformAction(item, kAXPressAction as CFString)
-    } else {
+    case "right-click":
+        guard let item = statusItem(pid), let rect = frame(item) else { fail("menu bar icon not found") }
+        let cursor = CGEvent(source: nil)?.location
+        postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
+        if let cursor { CGWarpMouseCursorPosition(cursor) }
+    default:
         postKey(pid, 53) // Escape
     }
     guard poll(timeout: 3, { panelWindows(pid).isEmpty }) else { fail("panel did not close") }
@@ -292,20 +285,20 @@ case "close":
 
 case "menu":
     let pid = requireInstance()
-    if statusMenu(pid) != nil { print("already open"); exit(0) }
+    if showsAbout(pid) { print("already open"); exit(0) }
     let cursor = CGEvent(source: nil)?.location
-    // The first right-click after a freshly built instance launches sometimes gets no menu, for a
-    // reason not yet found, so a miss gets one retry.
+    // The first right-click after a freshly built instance launches sometimes gets no response,
+    // for a reason not yet found, so a miss gets one retry.
     var opened = false
     for timeout in [1.5, 3] where !opened {
-        if statusMenu(pid) != nil { opened = true; break }
+        if showsAbout(pid) { opened = true; break }
         guard let item = statusItem(pid), let rect = frame(item) else { break }
         postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
-        opened = poll(timeout: timeout) { statusMenu(pid) != nil }
+        opened = poll(timeout: timeout) { showsAbout(pid) }
     }
     if let cursor { CGWarpMouseCursorPosition(cursor) }
-    guard opened else { fail("menu did not open (menu bar icon missing, or Accessibility not granted?)") }
-    print("menu open")
+    guard opened else { fail("About did not open (menu bar icon missing, or Accessibility not granted?)") }
+    print("about open")
 
 case "tree":
     let lines = treeLines(requireInstance())
@@ -318,11 +311,11 @@ case "press":
     let pid = requireInstance()
     guard let label = option("--label") else { fail("press needs --label <text>") }
     var matches: [AXUIElement] = []
-    for root in [statusMenu(pid)].compactMap({ $0 }) + panelWindows(pid) {
+    for root in panelWindows(pid) {
         walk(root) { element, _ in if labels(element).contains(label) { matches.append(element) } }
     }
     guard matches.count == 1 else {
-        fail(matches.isEmpty ? "no control labelled \"\(label)\" (is the menu or panel open?)"
+        fail(matches.isEmpty ? "no control labelled \"\(label)\" (is the panel open?)"
                              : "\"\(label)\" is ambiguous:\n" + matches.map(describe).joined(separator: "\n"))
     }
     let result = AXUIElementPerformAction(matches[0], kAXPressAction as CFString)
