@@ -141,7 +141,7 @@ private struct PanelFooter: View {
         HStack {
             Button("Today", action: showToday)
             Spacer()
-            Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
+            Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: { setLaunchAtLogin($0) }))
                 .toggleStyle(.checkbox)
             Button("Quit") { NSApp.terminate(nil) }
         }
