@@ -21,7 +21,7 @@ jobs:
           dmg=$(ls build/*.dmg)
           sum=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
           {
-            echo "Download \`$(basename "$dmg")\`, open it, and drag MacCalendar into Applications. MacCalendar needs macOS 26 or later."
+            echo "Download \`$(basename "$dmg")\`, open it, and drag MacCalendar into Applications. MacCalendar needs macOS 14 or later."
             echo
             echo "The app is not notarized. The first time you open it, approve it with **Open Anyway** in **System Settings > Privacy & Security**. The [install steps]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY#install) cover this."
             echo

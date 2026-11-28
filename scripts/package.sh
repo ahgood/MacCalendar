@@ -27,7 +27,7 @@ if [[ -z $notary ]]; then
 3. Open System Settings > Privacy & Security, scroll down, and click "Open Anyway" next to MacCalendar.
 4. A calendar icon appears in the menu bar. Click it to see the month.
 
-Requires macOS 26 or later.
+Requires macOS 14 or later.
 EOF
 fi
 

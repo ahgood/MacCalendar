@@ -6,7 +6,7 @@ A month calendar in the macOS menu bar. Click the calendar icon to see the curre
 
 ## Install
 
-MacCalendar needs macOS 26 or later.
+MacCalendar needs macOS 14 or later.
 
 1. Download the DMG from the [latest release](https://github.com/ahgood/mac-calendar/releases/latest).
 2. Open the DMG and drag **MacCalendar** into **Applications**.
