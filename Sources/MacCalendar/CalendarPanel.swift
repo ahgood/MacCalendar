@@ -177,6 +177,8 @@ private final class PanelEventMonitor {
 
     func start(onStep: @escaping @MainActor (Int) -> Void, onEscape: @escaping @MainActor () -> Void) {
         stop()
+        accumulated = 0
+        steppedThisGesture = false
         monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { [weak self] event in
             if event.type == .keyDown {
                 guard event.keyCode == Self.escapeKeyCode else { return event }
@@ -206,11 +208,14 @@ private final class PanelEventMonitor {
             if physicalDelta != 0 { onStep(physicalDelta < 0 ? 1 : -1) }
             return
         }
-        guard !steppedThisGesture else { return }
+        // Smooth-scroll mice and utilities send precise deltas with no phase, so no .began ever
+        // arrives to clear the lock. Only real gestures take or respect it.
+        let inGesture = !event.phase.isEmpty
+        guard !(inGesture && steppedThisGesture) else { return }
         accumulated += physicalDelta
-        if abs(accumulated) >= 24 {
-            onStep(accumulated < 0 ? 1 : -1)
-            steppedThisGesture = true
-        }
+        guard abs(accumulated) >= 24 else { return }
+        onStep(accumulated < 0 ? 1 : -1)
+        accumulated = 0
+        steppedThisGesture = inGesture
     }
 }
