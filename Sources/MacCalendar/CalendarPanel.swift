@@ -10,8 +10,7 @@ struct CalendarPanel: View {
     let clock: Clock
 
     @State private var displayedMonth = Date()
-    @State private var eventMonitor = PanelEventMonitor()
-    @Environment(\.dismiss) private var dismiss
+    @State private var scrollMonitor = ScrollMonitor()
 
     private let calendar = Calendar.autoupdatingCurrent
 
@@ -46,9 +45,9 @@ struct CalendarPanel: View {
         .frame(width: Self.panelWidth)
         .onAppear {
             displayedMonth = clock.today
-            eventMonitor.start(onStep: { shiftMonth(by: $0) }, onEscape: { dismiss() })
+            scrollMonitor.start { shiftMonth(by: $0) }
         }
-        .onDisappear { eventMonitor.stop() }
+        .onDisappear { scrollMonitor.stop() }
     }
 
     private func showToday() {
@@ -143,7 +142,6 @@ private struct PanelFooter: View {
             Spacer()
             Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: { setLaunchAtLogin($0) }))
                 .toggleStyle(.checkbox)
-            Button("Quit") { NSApp.terminate(nil) }
         }
         .controlSize(.small)
         .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
@@ -165,27 +163,17 @@ private struct PanelFooter: View {
     }
 }
 
-/// While the panel is open: Esc closes it (MenuBarExtra windows ignore Esc on their own), and
-/// scroll-wheel or trackpad scrolling steps the month as on Windows, where scrolling down moves
-/// to the next month. One step per trackpad gesture; momentum is ignored.
 @MainActor
-private final class PanelEventMonitor {
-    private static let escapeKeyCode: UInt16 = 53
-
+private final class ScrollMonitor {
     private var monitor: Any?
     private var accumulated: CGFloat = 0
     private var steppedThisGesture = false
 
-    func start(onStep: @escaping @MainActor (Int) -> Void, onEscape: @escaping @MainActor () -> Void) {
+    func start(onStep: @escaping @MainActor (Int) -> Void) {
         stop()
         accumulated = 0
         steppedThisGesture = false
-        monitor = NSEvent.addLocalMonitorForEvents(matching: [.scrollWheel, .keyDown]) { [weak self] event in
-            if event.type == .keyDown {
-                guard event.keyCode == Self.escapeKeyCode else { return event }
-                MainActor.assumeIsolated { onEscape() }
-                return nil
-            }
+        monitor = NSEvent.addLocalMonitorForEvents(matching: .scrollWheel) { [weak self] event in
             MainActor.assumeIsolated { self?.handle(event, onStep: onStep) }
             return event
         }

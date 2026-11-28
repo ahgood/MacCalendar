@@ -4,7 +4,7 @@ A maintainer shares MacCalendar as a DMG. The DMG holds the app (universal: Appl
 
 ## Sub-features
 
-- `pkg-bundle` makes `scripts/bundle.sh` produce `build/MacCalendar.app` with the icon, `LSUIElement`, and an ad-hoc signature.
+- `pkg-bundle` makes `scripts/bundle.sh` produce `build/MacCalendar.app` with the icon, `LSUIElement`, the release date, and an ad-hoc signature.
 - `pkg-universal` makes the app binary contain both `arm64` and `x86_64`.
 - `pkg-dmg` makes `scripts/package.sh` produce `build/MacCalendar-<version>.dmg` with the app, an Applications link, and the note.
 - `pkg-devid` signs with a Developer ID and notarizes when `SIGN_IDENTITY` and `NOTARY_PROFILE` are set.
@@ -25,6 +25,7 @@ Preconditions:
 
 - **Build.** Run `zsh scripts/package.sh`. The last line is `Packaged build/MacCalendar-<version>.dmg`.
 - **Universal.** Run `lipo -archs build/MacCalendar.app/Contents/MacOS/MacCalendar`. It prints `x86_64 arm64`.
+- **Release date.** Run `/usr/libexec/PlistBuddy -c 'Print MCReleaseDate' build/MacCalendar.app/Contents/Info.plist`. It prints the same date as `git log -1 --format=%cs`.
 - **Signature.** Run `codesign -dv build/MacCalendar.app 2>&1 | grep -E 'Signature|Identifier'`. It shows `Signature=adhoc` and `Identifier=local.maccalendar.MacCalendar` (or a `Developer ID` authority for `pkg-devid`).
 - **DMG contents.** Mount it read-only without Finder: `M=$(mktemp -d) && hdiutil attach -readonly -nobrowse -mountpoint $M build/MacCalendar-1.0.dmg && ls -la $M && cat "$M/How to open.txt"; hdiutil detach $M`. The listing shows `MacCalendar.app`, `Applications -> /Applications`, and `How to open.txt`.
 - **App in the DMG is complete.** While it is mounted, `plutil -p $M/MacCalendar.app/Contents/Info.plist` shows `LSUIElement => true` and `CFBundleIconFile => "AppIcon"`, and `$M/MacCalendar.app/Contents/Resources/AppIcon.icns` exists. Behavior is verified through `launch`, which builds the same sources, not by running the DMG copy.
