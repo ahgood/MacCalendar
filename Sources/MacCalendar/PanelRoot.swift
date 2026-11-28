@@ -33,6 +33,9 @@ struct PanelRoot: View {
         }
         .onDisappear {
             panel.isOpen = false
+            // An Accessibility press opens the window without a mouse event the router sees, so it
+            // must find the calendar waiting.
+            panel.content = .calendar
             escapeMonitor.stop()
         }
     }
