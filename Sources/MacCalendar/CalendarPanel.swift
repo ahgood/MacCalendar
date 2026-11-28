@@ -135,32 +135,33 @@ private struct ChevronButton: View {
 private struct PanelFooter: View {
     let showToday: () -> Void
 
-    @State private var launchAtLogin = SMAppService.mainApp.status == .enabled
+    @State private var launchAtLogin = false
 
     var body: some View {
         HStack {
             Button("Today", action: showToday)
             Spacer()
-            Toggle("Launch at login", isOn: $launchAtLogin)
+            Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: setLaunchAtLogin))
                 .toggleStyle(.checkbox)
-                .onChange(of: launchAtLogin) { _, enabled in setLaunchAtLogin(enabled) }
             Button("Quit") { NSApp.terminate(nil) }
         }
         .controlSize(.small)
+        .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
     }
 
     private func setLaunchAtLogin(_ enabled: Bool) {
+        let service = SMAppService.mainApp
         do {
             if enabled {
-                try SMAppService.mainApp.register()
+                try service.register()
             } else {
-                try SMAppService.mainApp.unregister()
+                try service.unregister()
             }
         } catch {
             NSLog("Launch at login change failed: \(error)")
         }
-        let actual = SMAppService.mainApp.status == .enabled
-        if actual != launchAtLogin { launchAtLogin = actual }
+        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        launchAtLogin = service.status == .enabled
     }
 }
 
