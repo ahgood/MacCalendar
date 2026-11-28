@@ -8,12 +8,13 @@ usage: macal-ctl <command> --run <dir> [options]
   launch [--locale <id>]       build, bundle, and start an isolated instance in <dir>/instance
   doctor                       read-only health check of that instance
   open                         click the menu bar icon (opens the panel)
-  close [--via esc|icon]       dismiss the panel with Esc (default) or a second icon click
-  tree [--out <file>]          print the panel's accessibility tree (and save it)
-  press --label <text>         press the control whose title, description, or help is <text>
+  close [--via esc|icon]       dismiss the menu, or the panel with Esc (default) or a second icon click
+  menu                         right-click the menu bar icon (opens its menu)
+  tree [--out <file>]          print the menu's and panel's accessibility tree (and save it)
+  press --label <text>         press the control or menu item whose title, description, or help is <text>
   scroll --lines <n>           mouse-wheel over the app; negative = wheel down = next month
   scroll --pixels <n>          one precise, phaseless scroll event (smooth-scroll mice and utilities)
-  wait-text --text <s> [--timeout <sec>]   wait until the panel tree contains <s>
+  wait-text --text <s> [--timeout <sec>]   wait until the tree contains <s>
   shot --out <file.png>        screenshot the panel window (needs Screen Recording)
   stop                         quit the instance, delete <dir>/instance, keep <dir>/evidence
 """
@@ -111,6 +112,10 @@ func statusItem(_ pid: pid_t) -> AXUIElement? {
     return children(bar as! AXUIElement).first
 }
 
+func statusMenu(_ pid: pid_t) -> AXUIElement? {
+    statusItem(pid).flatMap { children($0).first { string($0, kAXRoleAttribute) == kAXMenuRole } }
+}
+
 func panelWindows(_ pid: pid_t) -> [AXUIElement] {
     (attribute(AXUIElementCreateApplication(pid), kAXWindowsAttribute) as? [AXUIElement]) ?? []
 }
@@ -140,7 +145,14 @@ func walk(_ element: AXUIElement, depth: Int = 0, _ visit: (AXUIElement, Int) ->
 
 func treeLines(_ pid: pid_t) -> [String] {
     var lines: [String] = []
-    if let item = statusItem(pid) { lines.append("status-item: " + describe(item)) }
+    if let item = statusItem(pid) {
+        lines.append("status-item: " + describe(item))
+        for child in children(item) {
+            walk(child, depth: 1) { element, depth in
+                lines.append(String(repeating: "  ", count: depth) + describe(element))
+            }
+        }
+    }
     let windows = panelWindows(pid)
     if windows.isEmpty { lines.append("panel: closed") }
     for window in windows {
@@ -180,6 +192,11 @@ case "launch":
         try fm.copyItem(atPath: "Resources/Info.plist", toPath: appURL.path + "/Contents/Info.plist")
         try fm.copyItem(atPath: "Resources/AppIcon.icns", toPath: appURL.path + "/Contents/Resources/AppIcon.icns")
     } catch { fail("bundling failed: \(error)") }
+    let released = shell("/usr/bin/env", ["git", "log", "-1", "--format=%cs"])
+    if released.status == 0 {
+        let date = released.output.trimmingCharacters(in: .whitespacesAndNewlines)
+        shell("/usr/libexec/PlistBuddy", ["-c", "Add :MCReleaseDate string \(date)", appURL.path + "/Contents/Info.plist"])
+    }
     let sign = shell("/usr/bin/codesign", ["--force", "--sign", "-", appURL.path])
     guard sign.status == 0 else { fail(sign.output) }
 
@@ -249,6 +266,12 @@ case "open":
 
 case "close":
     let pid = requireInstance()
+    if let menu = statusMenu(pid) {
+        AXUIElementPerformAction(menu, kAXCancelAction as CFString)
+        guard poll(timeout: 3, { statusMenu(pid) == nil }) else { fail("menu did not close") }
+        print("menu closed")
+        exit(0)
+    }
     if panelWindows(pid).isEmpty { print("already closed"); exit(0) }
     if option("--via") == "icon" {
         guard let item = statusItem(pid) else { fail("menu bar icon not found") }
@@ -258,6 +281,20 @@ case "close":
     }
     guard poll(timeout: 3, { panelWindows(pid).isEmpty }) else { fail("panel did not close") }
     print("closed")
+
+case "menu":
+    let pid = requireInstance()
+    if statusMenu(pid) != nil { print("already open"); exit(0) }
+    guard let item = statusItem(pid), let rect = frame(item) else { fail("menu bar icon not found (Accessibility granted?)") }
+    let cursor = CGEvent(source: nil)?.location
+    // The app opens this menu from a mouse event monitor, so only a real right-click reaches it.
+    for type in [CGEventType.rightMouseDown, .rightMouseUp] {
+        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: CGPoint(x: rect.midX, y: rect.midY),
+                mouseButton: .right)?.post(tap: .cghidEventTap)
+    }
+    guard poll(timeout: 3, { statusMenu(pid) != nil }) else { fail("menu did not open") }
+    if let cursor { CGWarpMouseCursorPosition(cursor) }
+    print("menu open")
 
 case "tree":
     let lines = treeLines(requireInstance())
@@ -270,11 +307,11 @@ case "press":
     let pid = requireInstance()
     guard let label = option("--label") else { fail("press needs --label <text>") }
     var matches: [AXUIElement] = []
-    for window in panelWindows(pid) {
-        walk(window) { element, _ in if labels(element).contains(label) { matches.append(element) } }
+    for root in [statusMenu(pid)].compactMap({ $0 }) + panelWindows(pid) {
+        walk(root) { element, _ in if labels(element).contains(label) { matches.append(element) } }
     }
     guard matches.count == 1 else {
-        fail(matches.isEmpty ? "no control labelled \"\(label)\" (is the panel open?)"
+        fail(matches.isEmpty ? "no control labelled \"\(label)\" (is the menu or panel open?)"
                              : "\"\(label)\" is ambiguous:\n" + matches.map(describe).joined(separator: "\n"))
     }
     let result = AXUIElementPerformAction(matches[0], kAXPressAction as CFString)
@@ -297,7 +334,7 @@ case "wait-text":
     guard let text = option("--text") else { fail("wait-text needs --text <s>") }
     let timeout = option("--timeout").flatMap(TimeInterval.init) ?? 3
     guard poll(timeout: timeout, { treeLines(pid).contains { $0.contains(text) } }) else {
-        fail("\"\(text)\" not in panel after \(timeout)s")
+        fail("\"\(text)\" not in tree after \(timeout)s")
     }
     print("found \"\(text)\"")
 

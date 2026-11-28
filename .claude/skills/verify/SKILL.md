@@ -1,6 +1,6 @@
 ---
 name: verify
-description: Drive the real MacCalendar menu bar app (macOS, SwiftUI MenuBarExtra) the way a user does, by clicking the menu bar icon and pressing panel controls through the Accessibility API, and capture proof. Use it to confirm a change to the calendar panel, month navigation, the footer, or packaging actually works in the running app, not just in `swift test`.
+description: Drive the real MacCalendar menu bar app (macOS, SwiftUI MenuBarExtra) the way a user does, by clicking the menu bar icon and pressing panel controls through the Accessibility API, and capture proof. Use it to confirm a change to the calendar panel, month navigation, the footer, the right-click menu, or packaging actually works in the running app, not just in `swift test`.
 ---
 
 # Verify MacCalendar
@@ -12,7 +12,7 @@ The feature map in [`features/README.md`](features/README.md) is the source for 
 ## Requirements
 
 - Run every command from the repo root (the directory holding `Package.swift`).
-- **Accessibility permission** for the terminal app hosting the agent (`TERM_PROGRAM`, usually Terminal). Without it `open`, `press`, `tree`, and `close` cannot work, and `doctor` fails. Only the user can grant it, in System Settings > Privacy & Security > Accessibility. Ask them; never try to script that pane.
+- **Accessibility permission** for the terminal app hosting the agent (`TERM_PROGRAM`, usually Terminal). Without it `open`, `menu`, `press`, `tree`, and `close` cannot work, and `doctor` fails. Only the user can grant it, in System Settings > Privacy & Security > Accessibility. Ask them; never try to script that pane.
 - **Screen Recording** is optional. It only enables `shot`. Without it, the accessibility tree is the evidence.
 
 ## Helper
@@ -30,12 +30,13 @@ mkdir -p .build/verify && swiftc -swift-version 5 -O .claude/skills/verify/scrip
 
 | Command | What it does |
 |---|---|
-| `launch [--locale en_GB]` | `swift build -c release`, assembles and ad-hoc signs `<run>/instance/MacCalendar.app`, starts it with `open -n -g`, and waits for its menu bar icon. `--locale` passes `-AppleLocale` to change the week start and date formats. |
+| `launch [--locale en_GB]` | `swift build -c release`, assembles and ad-hoc signs `<run>/instance/MacCalendar.app` with `MCReleaseDate` stamped from the HEAD commit date as `scripts/bundle.sh` does, starts it with `open -n -g`, and waits for its menu bar icon. `--locale` passes `-AppleLocale` to change the week start and date formats. |
 | `doctor` | Read-only health check (see below). |
 | `open` | Presses the instance's menu bar icon (AXPress on its `AXMenuExtra`) and waits for the panel window. |
-| `close [--via esc\|icon]` | Posts Esc to the instance (default), or clicks the icon again, then waits for the panel to go away. |
-| `tree [--out f]` | Prints the panel's accessibility tree and optionally saves it. This is the main evidence. |
-| `press --label "<text>"` | Presses the one control whose title, description, or help equals the text. It fails if the match is ambiguous. |
+| `close [--via esc\|icon]` | Dismisses the right-click menu if it is open (AXCancel). Otherwise posts Esc to the instance (default), or clicks the icon again, then waits for the panel to go away. |
+| `menu` | Right-clicks the center of the instance's menu bar icon with a real mouse event, waits for its menu, and puts the cursor back. |
+| `tree [--out f]` | Prints the accessibility tree of the right-click menu (when open) and the panel, and optionally saves it. This is the main evidence. |
+| `press --label "<text>"` | Presses the one control or menu item whose title, description, or help equals the text. It fails if the match is ambiguous. |
 | `scroll --lines <n>` | Posts a mouse-wheel event to the instance. Negative means wheel down, which moves to the next month. |
 | `scroll --pixels <n>` | Posts one precise scroll event with no gesture phase, as smooth-scroll mice and utilities send. Negative moves to the next month once the 24-point threshold is crossed. |
 | `wait-text --text '<s>' [--timeout 3]` | Waits until a tree line contains `<s>`. Use it instead of `sleep`. |
@@ -81,9 +82,10 @@ Stable handles, exactly as they appear in the tree:
 - Month title: `AXStaticText value="<Month Year>"`.
 - Arrows: `--label "Previous month"`, `--label "Next month"`.
 - Day cells: `AXStaticText desc="<Weekday, Month D, YYYY>"`. Today's cell also has `value="Today"`.
-- Footer: `--label "Today"`, `--label "Launch at login"` (`AXCheckBox`, value `0` or `1`), `--label "Quit"`.
+- Footer: `--label "Today"`, `--label "Launch at login"` (`AXCheckBox`, value `0` or `1`). There is no Quit button in the footer.
+- Right-click menu (after `menu`): `AXMenu` under the status item, holding `AXMenuItem title="MacCalendar" disabled`, `title="Version <v> (<build>)" disabled`, `title="Released <date>" disabled`, `--label "View on GitHub"`, and `--label "Quit MacCalendar"`.
 
-Check the exit code of every command. In a `{ ...; } | tee` block, `set -e` does not stop on failure, so read the log for `not in panel` or `no control` lines rather than trusting a final echo.
+Check the exit code of every command. In a `{ ...; } | tee` block, `set -e` does not stop on failure, so read the log for `not in tree` or `no control` lines rather than trusting a final echo.
 
 ## Evidence
 
