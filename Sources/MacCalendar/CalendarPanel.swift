@@ -18,7 +18,7 @@ struct CalendarPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             Button(action: showToday) {
-                Text(clock.now, format: .dateTime.weekday(.wide).month(.wide).day())
+                Text(clock.today, format: .dateTime.weekday(.wide).month(.wide).day())
                     .font(.system(size: 13, weight: .medium))
                     .foregroundStyle(.secondary)
             }
@@ -34,7 +34,7 @@ struct CalendarPanel: View {
             }
 
             MonthGridView(
-                days: monthGrid(containing: displayedMonth, today: clock.now, calendar: calendar),
+                days: monthGrid(containing: displayedMonth, today: clock.today, calendar: calendar),
                 weekdays: weekdaySymbols(calendar: calendar)
             )
 
@@ -45,14 +45,14 @@ struct CalendarPanel: View {
         .padding(16)
         .frame(width: Self.panelWidth)
         .onAppear {
-            displayedMonth = clock.now
+            displayedMonth = clock.today
             eventMonitor.start(onStep: { shiftMonth(by: $0) }, onEscape: { dismiss() })
         }
         .onDisappear { eventMonitor.stop() }
     }
 
     private func showToday() {
-        withAnimation(.snappy) { displayedMonth = clock.now }
+        withAnimation(.snappy) { displayedMonth = clock.today }
     }
 
     private func shiftMonth(by months: Int) {
