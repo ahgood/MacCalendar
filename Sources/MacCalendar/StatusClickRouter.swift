@@ -17,7 +17,7 @@ final class StatusClickRouter {
     private static func handle(_ event: NSEvent, panel: PanelModel) -> Bool {
         guard let button = statusBarButton(in: event.window?.contentView?.superview) else { return false }
         let isSecondary = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
-        let outcome = route(isSecondary ? .secondary : .primary, shown: panel.shown)
+        let outcome = route(isSecondary ? .secondary : .primary, window: panel.window)
         if let content = outcome.show { panel.content = content }
         if outcome.window == .toggle { button.performClick(nil) }
         return outcome.consumesEvent

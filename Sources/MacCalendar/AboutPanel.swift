@@ -2,7 +2,6 @@ import AppKit
 import CalendarCore
 import SwiftUI
 
-/// Reads like a menu, drawn in the calendar panel's own window so the background matches.
 struct AboutPanel: View {
     private let about = AboutInfo(info: Bundle.main.infoDictionary ?? [:], timeZone: .autoupdatingCurrent)
 

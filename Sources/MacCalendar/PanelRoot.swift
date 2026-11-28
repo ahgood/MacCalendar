@@ -6,9 +6,18 @@ import SwiftUI
 @Observable @MainActor
 final class PanelModel {
     var content = PanelContent.calendar
-    var isOpen = false
+    private(set) var isOpen = false
 
-    var shown: PanelContent? { isOpen ? content : nil }
+    var window: PanelWindow { isOpen ? .open(content) : .closed }
+
+    func didOpen() { isOpen = true }
+
+    /// An Accessibility press opens the window without a click the router sees, so every close
+    /// leaves the calendar waiting.
+    func didClose() {
+        isOpen = false
+        content = .calendar
+    }
 }
 
 struct PanelRoot: View {
@@ -28,14 +37,11 @@ struct PanelRoot: View {
             }
         }
         .onAppear {
-            panel.isOpen = true
+            panel.didOpen()
             escapeMonitor.start { dismiss() }
         }
         .onDisappear {
-            panel.isOpen = false
-            // An Accessibility press opens the window without a mouse event the router sees, so it
-            // must find the calendar waiting.
-            panel.content = .calendar
+            panel.didClose()
             escapeMonitor.stop()
         }
     }

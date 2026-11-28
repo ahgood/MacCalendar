@@ -6,8 +6,6 @@ public struct AboutInfo: Equatable, Sendable {
     public let versionText: String?
     public let releaseText: String?
 
-    /// `MCReleaseDate` is a calendar date with no time, so it is parsed and formatted in the same
-    /// time zone. Mixing zones shows the day before or after.
     public init(info: [String: Any], timeZone: TimeZone, locale: Locale = .autoupdatingCurrent) {
         versionText = (info["CFBundleShortVersionString"] as? String).map { "Version \($0)" }
         releaseText = (info["MCReleaseDate"] as? String)

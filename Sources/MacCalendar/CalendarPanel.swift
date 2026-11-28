@@ -163,8 +163,6 @@ private struct PanelFooter: View {
     }
 }
 
-/// While the calendar is shown, scroll-wheel or trackpad scrolling steps the month as on Windows,
-/// where scrolling down moves to the next month. One step per trackpad gesture; momentum is ignored.
 @MainActor
 private final class ScrollMonitor {
     private var monitor: Any?

@@ -163,6 +163,17 @@ func postHardwareRightClick(at point: CGPoint) {
     }
 }
 
+/// The first click after a freshly built instance launches can go unanswered, so a miss is retried once.
+func rightClickIconRetryingOnceAfterLaunch(_ pid: pid_t) -> Bool {
+    for timeout in [1.5, 3] {
+        if showsAbout(pid) { return true }
+        guard let item = statusItem(pid), let rect = frame(item) else { return false }
+        postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
+        if poll(timeout: timeout, { showsAbout(pid) }) { return true }
+    }
+    return false
+}
+
 func postKey(_ pid: pid_t, _ keyCode: CGKeyCode) {
     for down in [true, false] {
         CGEvent(keyboardEventSource: nil, virtualKey: keyCode, keyDown: down)?.postToPid(pid)
@@ -287,15 +298,7 @@ case "menu":
     let pid = requireInstance()
     if showsAbout(pid) { print("already open"); exit(0) }
     let cursor = CGEvent(source: nil)?.location
-    // The first right-click after a freshly built instance launches sometimes gets no response,
-    // for a reason not yet found, so a miss gets one retry.
-    var opened = false
-    for timeout in [1.5, 3] where !opened {
-        if showsAbout(pid) { opened = true; break }
-        guard let item = statusItem(pid), let rect = frame(item) else { break }
-        postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
-        opened = poll(timeout: timeout) { showsAbout(pid) }
-    }
+    let opened = rightClickIconRetryingOnceAfterLaunch(pid)
     if let cursor { CGWarpMouseCursorPosition(cursor) }
     guard opened else { fail("About did not open (menu bar icon missing, or Accessibility not granted?)") }
     print("about open")
