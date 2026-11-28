@@ -202,7 +202,8 @@ case "launch":
     let released = shell("/usr/bin/env", ["git", "log", "-1", "--format=%cs"])
     if released.status == 0 {
         let date = released.output.trimmingCharacters(in: .whitespacesAndNewlines)
-        shell("/usr/libexec/PlistBuddy", ["-c", "Add :MCReleaseDate string \(date)", appURL.path + "/Contents/Info.plist"])
+        let stamp = shell("/usr/libexec/PlistBuddy", ["-c", "Add :MCReleaseDate string \(date)", appURL.path + "/Contents/Info.plist"])
+        guard stamp.status == 0 else { fail("release date stamp failed: \(stamp.output)") }
     }
     let sign = shell("/usr/bin/codesign", ["--force", "--sign", "-", appURL.path])
     guard sign.status == 0 else { fail(sign.output) }
@@ -293,14 +294,17 @@ case "menu":
     let pid = requireInstance()
     if statusMenu(pid) != nil { print("already open"); exit(0) }
     let cursor = CGEvent(source: nil)?.location
-    // A right-click in the first moments after launch can go unanswered, so a miss gets one retry.
-    let opened = [1.5, 3].contains { timeout in
-        guard let item = statusItem(pid), let rect = frame(item) else { fail("menu bar icon not found (Accessibility granted?)") }
+    // The first right-click after a freshly built instance launches sometimes gets no menu, for a
+    // reason not yet found, so a miss gets one retry.
+    var opened = false
+    for timeout in [1.5, 3] where !opened {
+        if statusMenu(pid) != nil { opened = true; break }
+        guard let item = statusItem(pid), let rect = frame(item) else { break }
         postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
-        return poll(timeout: timeout) { statusMenu(pid) != nil }
+        opened = poll(timeout: timeout) { statusMenu(pid) != nil }
     }
-    guard opened else { fail("menu did not open") }
     if let cursor { CGWarpMouseCursorPosition(cursor) }
+    guard opened else { fail("menu did not open (menu bar icon missing, or Accessibility not granted?)") }
     print("menu open")
 
 case "tree":
