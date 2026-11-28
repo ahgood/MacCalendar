@@ -13,9 +13,8 @@ rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/MacCalendar"
 cp Resources/Info.plist "$app/Contents/Info.plist"
-# A release builds the tagged commit, so its commit date is the release date shown in the menu.
-if released=$(git log -1 --format=%cs 2>/dev/null); then
-    /usr/libexec/PlistBuddy -c "Add :MCReleaseDate string $released" "$app/Contents/Info.plist"
+if head_commit_date=$(git log -1 --format=%cs 2>/dev/null); then
+    /usr/libexec/PlistBuddy -c "Add :MCReleaseDate string $head_commit_date" "$app/Contents/Info.plist"
 fi
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 

@@ -18,8 +18,8 @@ struct AboutInfo {
     }
 }
 
-/// The right-click menu on the menu bar icon. MenuBarExtra has no API for one, so a local event
-/// monitor catches right-clicks (and Control-clicks) on the status bar button before SwiftUI does.
+/// MenuBarExtra has no API for a right-click menu, so a local event monitor catches the click on
+/// the status bar button before SwiftUI does.
 @MainActor
 final class StatusItemMenu: NSObject {
     private static let appName = "MacCalendar"
