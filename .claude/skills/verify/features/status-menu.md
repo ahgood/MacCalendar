@@ -26,11 +26,11 @@ Preconditions:
 - Baseline preconditions hold, and the panel is closed.
 
 - **Open.** Run `mc menu --run $R`. It right-clicks the center of the instance's icon and prints `about open`.
-- **About lines.** Run `mc tree --run $R`. It shows one `AXWindow (AXSystemDialog)` about 200pt wide, holding `AXStaticText value="MacCalendar"`, `value="Version <CFBundleShortVersionString>"`, `value="Released <date>"`, `AXButton desc="View on GitHub"`, and `AXButton desc="Quit"`. No line contains `(<CFBundleVersion>)`. `launch` stamps the release date from the HEAD commit date (`git log -1 --format=%cs`), as `scripts/bundle.sh` does.
+- **About lines.** Run `mc tree --run $R`. It shows one `AXWindow (AXSystemDialog)` about 210pt wide, holding `AXStaticText value="MacCalendar"`, `value="Version <CFBundleShortVersionString>"`, `value="Released <date>"`, `AXButton desc="View on GitHub"`, and `AXButton desc="Quit"`. No line contains `(<CFBundleVersion>)`. `launch` stamps the release date from the HEAD commit date (`git log -1 --format=%cs`), as `scripts/bundle.sh` does.
 - **Close.** Run `mc close --run $R`. It posts Esc and prints `closed`, and the tree shows `panel: closed`.
 - **One open.** Run `mc open --run $R`, then `mc menu --run $R`. The tree shows one `AXWindow`, now holding `value="Version ..."` and no month title. Then run `mc close --run $R --via right-click`. It prints `closed`.
 - **Back to the calendar.** After About closes, `mc open --run $R` shows the month grid in a 344pt window.
-- **Quit.** Run `mc menu --run $R`, then `mc press --run $R --label "Quit"`. Then `mc doctor --run $R` reports `instance FAIL none for ...` and exits non-zero. Run `mc stop --run $R` afterwards anyway to delete the instance dir.
+- **Quit.** Run `mc menu --run $R`, then `mc press --run $R --label "Quit"`. `press` prints `press failed: -25204`, because the app exits before the Accessibility call returns. That is expected. Then `mc doctor --run $R` reports `instance FAIL none for ...` and exits non-zero. Run `mc stop --run $R` afterwards anyway to delete the instance dir.
 - **Proof.** Save the tree with About open, the tree after the swap, plus `doctor` output after Quit, into `$R/evidence/status-menu.log`.
 
 ## Gotchas

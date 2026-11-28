@@ -83,7 +83,7 @@ Stable handles, exactly as they appear in the tree:
 - Arrows: `--label "Previous month"`, `--label "Next month"`.
 - Day cells: `AXStaticText desc="<Weekday, Month D, YYYY>"`. Today's cell also has `value="Today"`.
 - Footer: `--label "Today"`, `--label "Launch at login"` (`AXCheckBox`, value `0` or `1`). There is no Quit button in the footer.
-- About (after `menu`): the same `AXWindow (AXSystemDialog)`, about 200pt wide, holding `AXStaticText value="MacCalendar"`, `value="Version <v>"`, `value="Released <date>"`, `--label "View on GitHub"`, and `--label "Quit"`. Only one of the calendar and About is open at a time.
+- About (after `menu`): the same `AXWindow (AXSystemDialog)`, about 210pt wide, holding `AXStaticText value="MacCalendar"`, `value="Version <v>"`, `value="Released <date>"`, `--label "View on GitHub"`, and `--label "Quit"`. Only one of the calendar and About is open at a time.
 
 Check the exit code of every command. In a `{ ...; } | tee` block, `set -e` does not stop on failure, so read the log for `not in tree` or `no control` lines rather than trusting a final echo.
 
