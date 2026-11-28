@@ -33,8 +33,8 @@ mkdir -p .build/verify && swiftc -swift-version 5 -O .claude/skills/verify/scrip
 | `launch [--locale en_GB]` | `swift build -c release`, assembles and ad-hoc signs `<run>/instance/MacCalendar.app` with `MCReleaseDate` stamped from the HEAD commit date as `scripts/bundle.sh` does, starts it with `open -n -g`, and waits for its menu bar icon. `--locale` passes `-AppleLocale` to change the week start and date formats. |
 | `doctor` | Read-only health check (see below). |
 | `open` | Presses the instance's menu bar icon (AXPress on its `AXMenuExtra`) and waits for the panel window. Shows the calendar when the panel was closed. |
-| `close [--via esc\|icon\|right-click]` | Posts Esc to the instance (default), presses the icon again, or right-clicks the icon with a real mouse event, then waits for the panel to go away. Works for the calendar and About. |
-| `menu` | Right-clicks the center of the instance's menu bar icon with a real mouse event, waits for the panel to show About (a line containing `Version`), and puts the cursor back. |
+| `close [--via esc\|icon\|right-click]` | Posts Esc to the instance (default), presses the icon again, or right-clicks the icon with a real mouse event, then waits for the panel to go away. Esc and icon work for the calendar and About. `right-click` works for About only and refuses on the calendar, because a right-click there swaps it to About. |
+| `menu [--control]` | Right-clicks the center of the instance's menu bar icon with a real mouse event, or Control-clicks it with `--control`, waits for the panel to show About (a line containing `Version`), and puts the cursor back. A first click that gets no response is retried once and reported as `retried`. |
 | `tree [--out f]` | Prints the menu bar icon line and the panel's accessibility tree, and optionally saves it. This is the main evidence. |
 | `press --label "<text>"` | Presses the one panel control whose title, description, or help equals the text. It fails if the match is ambiguous. |
 | `scroll --lines <n>` | Posts a mouse-wheel event to the instance. Negative means wheel down, which moves to the next month. |
@@ -108,7 +108,7 @@ ls $R/evidence
 
 ## Gotchas
 
-- **The panel closes when focus moves elsewhere** (a click outside it, or the user switching apps). That is correct behavior, but it can happen between two tool calls. Start each drive block with `open`. It is a no-op if the panel is already open.
+- **The panel closes when focus moves elsewhere** (a click outside it, or the user switching apps). That is correct behavior, but it can happen between two tool calls. Start each drive block with `open`. It is a no-op if the calendar is already open, and it refuses while About is showing, so run `close` first.
 - **The panel keeps the month you navigated to until it closes.** The month resets to the current one only on reopen, so assert from the state you actually left the panel in.
 - **Launch at login is shared with the user's real copy.** `SMAppService.mainApp` is keyed by bundle ID, so toggling the checkbox in a verification instance changes the user's real login item. Only toggle it with the user's permission, and restore the original value.
 - `swift test` covers the grid math (`Tests/CalendarCoreTests`). This skill covers what the user sees. One doesn't replace the other.

@@ -30,12 +30,12 @@ Preconditions:
 - **Close.** Run `mc close --run $R`. It posts Esc and prints `closed`, and the tree shows `panel: closed`.
 - **One open.** Run `mc open --run $R`, then `mc menu --run $R`. The tree shows one `AXWindow`, now holding `value="Version ..."` and no month title. Then run `mc close --run $R --via right-click`. It prints `closed`.
 - **Back to the calendar.** After About closes, `mc open --run $R` shows the month grid in a 344pt window.
-- **Quit.** Run `mc menu --run $R`, then `mc press --run $R --label "Quit"`. `press` prints `press failed: -25204`, because the app exits before the Accessibility call returns. That is expected. Then `mc doctor --run $R` reports `instance FAIL none for ...` and exits non-zero. Run `mc stop --run $R` afterwards anyway to delete the instance dir.
+- **Quit.** Run `mc menu --run $R`, then `mc press --run $R --label "Quit"`. `press` prints `pressed ... (app exited)`, because the app exits before the Accessibility call returns. Then `mc doctor --run $R` reports `instance FAIL none for ...` and exits non-zero. Run `mc stop --run $R` afterwards anyway to delete the instance dir.
 - **Proof.** Save the tree with About open, the tree after the swap, plus `doctor` output after Quit, into `$R/evidence/status-menu.log`.
 
 ## Gotchas
 
-- `menu` and `close --via right-click` post a real right-click at the icon's screen position, so the cursor moves to the menu bar for a moment and is then put back. They need an unlocked screen. `menu-open-control` has no command. Report it as not verified unless it is driven by hand.
+- `menu` and `close --via right-click` post a real right-click at the icon's screen position, so the cursor moves to the menu bar for a moment and is then put back. They need an unlocked screen. Drive `menu-open-control` with `mc menu --run $R --control`.
 - `mc open` presses the icon through Accessibility rather than with a mouse event. A plain mouse click is what a user does, so for `menu-close` by plain click, report it as not verified unless it is driven by hand.
 - Never press `View on GitHub` without asking. It opens the user's browser. Without permission, report `menu-github` as not verified.
 - The hover highlight on `View on GitHub` and `Quit` shows only in a screenshot taken with the pointer over the row. The tree cannot show it.

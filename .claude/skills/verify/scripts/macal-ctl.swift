@@ -8,8 +8,8 @@ usage: macal-ctl <command> --run <dir> [options]
   launch [--locale <id>]       build, bundle, and start an isolated instance in <dir>/instance
   doctor                       read-only health check of that instance
   open                         click the menu bar icon (opens the panel on the calendar)
-  close [--via esc|icon|right-click]   close the panel with Esc (default), an icon click, or a right-click
-  menu                         right-click the menu bar icon (opens the panel on About)
+  close [--via esc|icon|right-click]   close the panel with Esc (default), an icon click, or a right-click (About only)
+  menu [--control]             right-click (or Control-click) the menu bar icon (opens the panel on About)
   tree [--out <file>]          print the panel's accessibility tree (and save it)
   press --label <text>         press the control whose title, description, or help is <text>
   scroll --lines <n>           mouse-wheel over the app; negative = wheel down = next month
@@ -156,19 +156,36 @@ func showsAbout(_ pid: pid_t) -> Bool {
     treeLines(pid).contains { $0.contains("value=\"Version ") }
 }
 
-func postHardwareRightClick(at point: CGPoint) {
-    for type in [CGEventType.rightMouseDown, .rightMouseUp] {
-        CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: .right)?
-            .post(tap: .cghidEventTap)
+/// A right-click, or with `control` a Control-held left click, which macOS treats the same way.
+func postHardwareSecondaryClick(at point: CGPoint, control: Bool = false) {
+    let (down, up, button): (CGEventType, CGEventType, CGMouseButton) =
+        control ? (.leftMouseDown, .leftMouseUp, .left) : (.rightMouseDown, .rightMouseUp, .right)
+    if control { postControlKey(down: true) }
+    for type in [down, up] {
+        let event = CGEvent(mouseEventSource: nil, mouseType: type, mouseCursorPosition: point, mouseButton: button)
+        if control { event?.flags = .maskControl }
+        event?.post(tap: .cghidEventTap)
     }
+    if control { postControlKey(down: false) }
 }
 
-/// The first click after a freshly built instance launches can go unanswered, so a miss is retried once.
-func rightClickIconRetryingOnceAfterLaunch(_ pid: pid_t) -> Bool {
-    for timeout in [1.5, 3] {
+/// A flag set only on the click events stays latched in the system modifier state and turns every
+/// later click into a Control-click, so Control is pressed and released as a key.
+func postControlKey(down: Bool) {
+    let event = CGEvent(keyboardEventSource: nil, virtualKey: 59, keyDown: down)
+    event?.type = .flagsChanged
+    event?.flags = down ? .maskControl : []
+    event?.post(tap: .cghidEventTap)
+}
+
+/// The first click after an instance launches sometimes never reaches the app, so a miss is
+/// retried once and reported.
+func secondaryClickIconWithOneRetry(_ pid: pid_t, control: Bool) -> Bool {
+    for (attempt, timeout) in [1.5, 3].enumerated() {
         if showsAbout(pid) { return true }
         guard let item = statusItem(pid), let rect = frame(item) else { return false }
-        postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
+        if attempt > 0 { print("retried: first click got no response") }
+        postHardwareSecondaryClick(at: CGPoint(x: rect.midX, y: rect.midY), control: control)
         if poll(timeout: timeout, { showsAbout(pid) }) { return true }
     }
     return false
@@ -270,6 +287,7 @@ case "doctor":
 
 case "open":
     let pid = requireInstance()
+    if showsAbout(pid) { fail("About is open; run close first, then open for the calendar") }
     if !panelWindows(pid).isEmpty { print("already open"); exit(0) }
     guard let item = statusItem(pid) else { fail("menu bar icon not found (Accessibility granted?)") }
     AXUIElementPerformAction(item, kAXPressAction as CFString)
@@ -284,9 +302,10 @@ case "close":
         guard let item = statusItem(pid) else { fail("menu bar icon not found") }
         AXUIElementPerformAction(item, kAXPressAction as CFString)
     case "right-click":
+        guard showsAbout(pid) else { fail("right-click closes About only; on the calendar it swaps to About") }
         guard let item = statusItem(pid), let rect = frame(item) else { fail("menu bar icon not found") }
         let cursor = CGEvent(source: nil)?.location
-        postHardwareRightClick(at: CGPoint(x: rect.midX, y: rect.midY))
+        postHardwareSecondaryClick(at: CGPoint(x: rect.midX, y: rect.midY))
         if let cursor { CGWarpMouseCursorPosition(cursor) }
     default:
         postKey(pid, 53) // Escape
@@ -298,7 +317,7 @@ case "menu":
     let pid = requireInstance()
     if showsAbout(pid) { print("already open"); exit(0) }
     let cursor = CGEvent(source: nil)?.location
-    let opened = rightClickIconRetryingOnceAfterLaunch(pid)
+    let opened = secondaryClickIconWithOneRetry(pid, control: CommandLine.arguments.contains("--control"))
     if let cursor { CGWarpMouseCursorPosition(cursor) }
     guard opened else { fail("About did not open (menu bar icon missing, or Accessibility not granted?)") }
     print("about open")
@@ -321,9 +340,14 @@ case "press":
         fail(matches.isEmpty ? "no control labelled \"\(label)\" (is the panel open?)"
                              : "\"\(label)\" is ambiguous:\n" + matches.map(describe).joined(separator: "\n"))
     }
+    let pressed = describe(matches[0])
     let result = AXUIElementPerformAction(matches[0], kAXPressAction as CFString)
+    if result == .cannotComplete, poll(timeout: 2, { ownInstance() == nil }) {
+        print("pressed \(pressed) (app exited)")
+        exit(0)
+    }
     guard result == .success else { fail("press failed: \(result.rawValue)") }
-    print("pressed \(describe(matches[0]))")
+    print("pressed \(pressed)")
 
 case "scroll":
     let pid = requireInstance()
