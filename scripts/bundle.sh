@@ -15,6 +15,12 @@ cp "$bin" "$app/Contents/MacOS/MacCalendar"
 cp Resources/Info.plist "$app/Contents/Info.plist"
 cp Resources/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 
+floor=$(/usr/libexec/PlistBuddy -c "Print LSMinimumSystemVersion" Resources/Info.plist)
+vtool -show-build "$app/Contents/MacOS/MacCalendar" | awk -v floor="$floor" '
+    $1 == "minos" && $2 != floor { print "minos " $2 " does not match LSMinimumSystemVersion " floor; bad = 1 }
+    $1 == "sdk" && $2 + 0 < 26 { print "sdk " $2 " is below 26, so macOS 26 would show the old design"; bad = 1 }
+    END { exit bad }' >&2
+
 identity="${SIGN_IDENTITY:--}"
 if [[ $identity == - ]]; then
     codesign --force --sign - "$app"
