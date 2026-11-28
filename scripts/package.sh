@@ -32,7 +32,15 @@ EOF
 fi
 
 rm -f "$dmg"
-hdiutil create -volname "MacCalendar" -srcfolder "$staging" -format UDZO "$dmg"
+# On GitHub's macOS runners, XProtect scanning races the temporary volume hdiutil mounts, so
+# create fails now and then with errors such as "Permission denied" or "No such file or directory".
+for attempt in 1 2 3 4 5; do
+    hdiutil create -volname "MacCalendar" -srcfolder "$staging" -format UDZO "$dmg" && break
+    (( attempt == 5 )) && exit 1
+    echo "hdiutil create failed (attempt $attempt), retrying" >&2
+    rm -f "$dmg"
+    sleep $(( attempt * 5 ))
+done
 
 if [[ $identity != - ]]; then
     codesign --force --timestamp --sign "$identity" "$dmg"
