@@ -59,6 +59,8 @@ final class StatusItemMenu: NSObject {
     private func popUpIfStatusItemClick(_ event: NSEvent) -> Bool {
         let isSecondaryClick = event.type == .rightMouseDown || event.modifierFlags.contains(.control)
         guard isSecondaryClick, let button = statusBarButton(in: event.window?.contentView?.superview) else { return false }
+        button.highlight(true)
+        defer { button.highlight(false) }
         menu.popUp(positioning: nil, at: NSPoint(x: 0, y: button.bounds.height + 5), in: button)
         return true
     }
