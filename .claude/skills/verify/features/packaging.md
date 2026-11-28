@@ -1,6 +1,6 @@
 # Packaging for sharing
 
-A maintainer shares MacCalendar as a DMG. The DMG holds the app (universal: Apple silicon and Intel), an Applications shortcut to drag it onto, and, when it isn't signed with a Developer ID, a `How to open.txt` note explaining Gatekeeper's "Open Anyway" step.
+A maintainer shares MacCalendar as a DMG. The DMG holds the app (universal: Apple silicon and Intel), an Applications shortcut to drag it onto, and, when it isn't notarized, a `How to open.txt` note explaining Gatekeeper's "Open Anyway" step.
 
 ## Sub-features
 
@@ -35,4 +35,5 @@ Preconditions:
 - `pkg-devid` cannot be verified without a Developer ID certificate. `security find-identity -v -p codesigning` lists none on this machine. Report it as not verified.
 - Gatekeeper's first-open prompt only happens for downloaded (quarantined) files. A locally built DMG opens without it, so the "Open Anyway" flow is not tested here.
 - Always `hdiutil detach` the mount, even after a failed check.
+- On a Mac whose MDM sets `mount-controls` `harddisk-external` to `read-only` (check `/Library/Managed Preferences/com.apple.systemuiserver.plist`), every attached disk image mounts read-only, and `package.sh` fails with `hdiutil: create failed - Read-only file system`. No terminal setting changes that. Build the DMG with the `Release` workflow instead (`gh workflow run release.yml`), and verify the downloaded DMG with the checks above.
 - The icon in Finder is cached. Its appearance is checked by eye, not by this recipe.
