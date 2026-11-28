@@ -8,12 +8,12 @@ A month calendar in the macOS menu bar. Click the calendar icon to see the curre
 
 MacCalendar needs macOS 26 or later.
 
-1. Download `MacCalendar-1.0.dmg` from the [latest release](https://github.com/ahgood/mac-calendar/releases/latest).
+1. Download the DMG from the [latest release](https://github.com/ahgood/mac-calendar/releases/latest).
 2. Open the DMG and drag **MacCalendar** into **Applications**.
 3. Open MacCalendar from Applications. When macOS says it can't verify the app, click **Done**.
 4. Open **System Settings > Privacy & Security**, scroll down, and click **Open Anyway** next to MacCalendar.
 
-The app is not notarized, so macOS asks for this approval once. To confirm that your download matches the release, compare the output of `shasum -a 256 MacCalendar-1.0.dmg` with the checksum in the release notes.
+The app is not notarized, so macOS asks for this approval once. To confirm that your download matches the release, run `shasum -a 256` on the DMG and compare the result with the checksum in the release notes.
 
 ## Use it
 
