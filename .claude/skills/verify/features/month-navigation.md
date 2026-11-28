@@ -28,6 +28,7 @@ Preconditions:
 - **Previous.** Press `--label "Previous month"` twice. `wait-text --text 'value="October 2026"'` succeeds.
 - **Wheel down.** Run `mc scroll --run $R --lines -1`. The title moves forward one month.
 - **Wheel up.** Run `mc scroll --run $R --lines 3`. The title moves back exactly one month (one step per event, not per line).
+- **Precise, no phase.** Run `mc scroll --run $R --pixels -40` three times, waiting for the title between runs. The title moves forward one month each time. Close, reopen, and run it once more. The title moves forward again.
 - **Year boundary.** Press `Next month` until the title reads `January 2027`. The grid contains `desc="Friday, January 1, 2027"`.
 - **Today button.** Run `mc press --run $R --label "Today"`. The title returns to the current month.
 - **Header.** Navigate away, then run `mc press --run $R --label "Go to today"`. The title returns to the current month.
@@ -35,7 +36,8 @@ Preconditions:
 
 ## Gotchas
 
-- `scroll` sends one line-based wheel event. Real trackpad swipes are precise-delta gestures, with a 24-point threshold and one step per gesture, and the harness cannot synthesize them. Report trackpad behavior as not verified unless it is tested by hand.
+- `scroll --lines` sends one line-based wheel event, and `scroll --pixels` sends one precise event with no gesture phase. Real trackpad swipes are precise-delta gestures with phases, with a 24-point threshold and one step per gesture, and the harness cannot synthesize the phases. Report trackpad behavior as not verified unless it is tested by hand.
+- The panel closes when focus moves, which can happen between separate shell commands. Run `open` and the steps that follow it in one command sequence.
 - Natural scrolling is normalized in the app, so wheel down means the next month for every user. A synthetic event is never "inverted", so it does not exercise that branch.
 - Navigation animates. Always `wait-text` rather than reading the tree right after `press`.
 - The header label changes with the date and locale (`Friday, November 27` in en_US, `Friday 27 November` in en_GB). Press it by its help text, `Go to today`.

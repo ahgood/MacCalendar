@@ -12,6 +12,7 @@ usage: macal-ctl <command> --run <dir> [options]
   tree [--out <file>]          print the panel's accessibility tree (and save it)
   press --label <text>         press the control whose title, description, or help is <text>
   scroll --lines <n>           mouse-wheel over the app; negative = wheel down = next month
+  scroll --pixels <n>          one precise, phaseless scroll event (smooth-scroll mice and utilities)
   wait-text --text <s> [--timeout <sec>]   wait until the panel tree contains <s>
   shot --out <file.png>        screenshot the panel window (needs Screen Recording)
   stop                         quit the instance, delete <dir>/instance, keep <dir>/evidence
@@ -222,6 +223,11 @@ case "doctor":
     report("accessibility", AXIsProcessTrusted(), AXIsProcessTrusted()
            ? "can read and press the panel's controls"
            : "grant your terminal app in System Settings > Privacy & Security > Accessibility")
+    let session = CGSessionCopyCurrentDictionary() as? [String: Any]
+    let locked = session?["CGSSessionScreenIsLocked"] as? Bool ?? false
+    report("screen-unlocked", !locked, locked
+           ? "screen is locked; the panel opens at width 0 and tree hangs until the user unlocks"
+           : "panel can lay out")
     let screen = CGPreflightScreenCaptureAccess()
     print("\("screen-recording".padding(toLength: 17, withPad: " ", startingAt: 0)) \(screen ? "ok  " : "warn") "
           + (screen ? "screenshots available" : "shot will fail; grant your terminal app in Screen Recording"))
@@ -277,10 +283,14 @@ case "press":
 
 case "scroll":
     let pid = requireInstance()
-    guard let lines = option("--lines").flatMap(Int32.init) else { fail("scroll needs --lines <n>") }
-    CGEvent(scrollWheelEvent2Source: nil, units: .line, wheelCount: 1, wheel1: lines, wheel2: 0, wheel3: 0)?
+    let pixels = option("--pixels").flatMap(Int32.init)
+    guard let amount = pixels ?? option("--lines").flatMap(Int32.init) else {
+        fail("scroll needs --lines <n> or --pixels <n>")
+    }
+    CGEvent(scrollWheelEvent2Source: nil, units: pixels == nil ? .line : .pixel,
+            wheelCount: 1, wheel1: amount, wheel2: 0, wheel3: 0)?
         .postToPid(pid)
-    print("scrolled \(lines)")
+    print("scrolled \(amount)\(pixels == nil ? "" : " pixels")")
 
 case "wait-text":
     let pid = requireInstance()

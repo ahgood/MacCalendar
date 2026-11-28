@@ -37,6 +37,7 @@ mkdir -p .build/verify && swiftc -swift-version 5 -O .claude/skills/verify/scrip
 | `tree [--out f]` | Prints the panel's accessibility tree and optionally saves it. This is the main evidence. |
 | `press --label "<text>"` | Presses the one control whose title, description, or help equals the text. It fails if the match is ambiguous. |
 | `scroll --lines <n>` | Posts a mouse-wheel event to the instance. Negative means wheel down, which moves to the next month. |
+| `scroll --pixels <n>` | Posts one precise scroll event with no gesture phase, as smooth-scroll mice and utilities send. Negative moves to the next month once the 24-point threshold is crossed. |
 | `wait-text --text '<s>' [--timeout 3]` | Waits until a tree line contains `<s>`. Use it instead of `sleep`. |
 | `shot --out f.png` | Screenshots the panel window. Needs Screen Recording. |
 | `stop` | Quits the instance this run started, deletes `<run>/instance`, and keeps `<run>/evidence`. |
@@ -58,7 +59,7 @@ The instance is ready when the command prints `ready pid=<n>`, which only happen
 zsh .claude/skills/verify/scripts/macal-ctl doctor --run $R
 ```
 
-Run this first, and again whenever anything looks off. A healthy instance shows `instance ok` (PID and bundle path inside `$R`), `build ok` (version and binary timestamp), `accessibility ok`, and `menu-bar-icon ok Calendar`, plus the `panel` state and width. `screen-recording warn` is acceptable. The command exits non-zero when the instance is missing or Accessibility is not granted. If the binary timestamp predates your change, `stop` and `launch` again.
+Run this first, and again whenever anything looks off. A healthy instance shows `instance ok` (PID and bundle path inside `$R`), `build ok` (version and binary timestamp), `accessibility ok`, `screen-unlocked ok`, and `menu-bar-icon ok Calendar`, plus the `panel` state and width. `screen-recording warn` is acceptable. The command exits non-zero when the instance is missing or Accessibility is not granted. If the binary timestamp predates your change, `stop` and `launch` again.
 
 ## Drive
 
