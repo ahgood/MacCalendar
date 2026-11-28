@@ -143,7 +143,6 @@ private struct PanelFooter: View {
             Spacer()
             Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: { setLaunchAtLogin($0) }))
                 .toggleStyle(.checkbox)
-            Button("Quit") { NSApp.terminate(nil) }
         }
         .controlSize(.small)
         .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
