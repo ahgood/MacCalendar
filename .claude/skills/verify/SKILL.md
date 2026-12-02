@@ -52,7 +52,7 @@ zsh .claude/skills/verify/scripts/macal-ctl launch --run $R
 
 The instance is ready when the command prints `ready pid=<n>`, which only happens after its menu bar icon is visible to Accessibility. A fresh release build takes about 10 to 60 seconds. `.verify-artifacts/` is gitignored.
 
-**Isolation:** each run gets its own app copy under `$R/instance`, and every command matches on PID plus that bundle path. The user's own copy (from `build/` or `/Applications`) can keep running alongside. Never drive or kill it. Two concurrent runs are fine as long as they use different `--run` dirs, but each adds another calendar icon to the menu bar.
+**Isolation:** each run gets its own app copy under `$R/instance`, and every command matches on PID plus that bundle path. The user's own copy (from `build.noindex/` or `/Applications`) can keep running alongside. Never drive or kill it. Two concurrent runs are fine as long as they use different `--run` dirs, but each adds another calendar icon to the menu bar.
 
 ## Doctor
 

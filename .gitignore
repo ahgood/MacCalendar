@@ -1,4 +1,5 @@
 .build/
 build/
+build.noindex/
 .swiftpm/
 .verify-artifacts/
