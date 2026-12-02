@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Builds a universal (Apple silicon + Intel) release binary and wraps it in build/MacCalendar.app.
+# Builds a universal (Apple silicon + Intel) release binary and wraps it in build.noindex/MacCalendar.app.
 # Signs ad-hoc by default; set SIGN_IDENTITY="Developer ID Application: ..." to sign for distribution.
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -7,8 +7,12 @@ cd "$(dirname "$0")/.."
 arch_flags=(--arch arm64 --arch x86_64)
 swift build -c release --product MacCalendar $arch_flags
 bin="$(swift build -c release $arch_flags --show-bin-path)/MacCalendar"
-app="build/MacCalendar.app"
+# The .noindex suffix keeps Spotlight from registering this copy, which would list a second
+# MacCalendar in the Apps panel next to the installed one.
+app="build.noindex/MacCalendar.app"
 
+# Unregister a copy launched from here earlier, or the Apps panel keeps listing it after rm.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" 2>/dev/null || true
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/MacCalendar"

@@ -1,5 +1,5 @@
 #!/bin/zsh
-# Packages build/MacCalendar.app into build/MacCalendar-<version>.dmg for sharing.
+# Packages build.noindex/MacCalendar.app into build.noindex/MacCalendar-<version>.dmg for sharing.
 #
 # Ad-hoc signed by default. Unless the DMG is notarized, recipients approve it once in System
 # Settings (see the "How to open" note placed in the DMG). For a DMG that opens without warnings, set:
@@ -11,14 +11,14 @@ cd "$(dirname "$0")/.."
 zsh scripts/bundle.sh
 
 version=$(/usr/libexec/PlistBuddy -c "Print CFBundleShortVersionString" Resources/Info.plist)
-dmg="build/MacCalendar-$version.dmg"
+dmg="build.noindex/MacCalendar-$version.dmg"
 identity="${SIGN_IDENTITY:--}"
 notary="${NOTARY_PROFILE:-}"
 [[ $identity == - ]] && notary=""
 
 staging=$(mktemp -d)
 trap 'rm -rf "$staging"' EXIT
-cp -R build/MacCalendar.app "$staging/"
+cp -R build.noindex/MacCalendar.app "$staging/"
 ln -s /Applications "$staging/Applications"
 if [[ -z $notary ]]; then
     cat > "$staging/How to open.txt" <<'EOF'

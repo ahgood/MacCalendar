@@ -18,7 +18,7 @@ jobs:
       - run: zsh scripts/package.sh
       - name: Write the release notes
         run: |
-          dmg=$(ls build/*.dmg)
+          dmg=$(ls build.noindex/*.dmg)
           sum=$(shasum -a 256 "$dmg" | cut -d ' ' -f 1)
           {
             echo "Download \`$(basename "$dmg")\`, open it, and drag MacCalendar into Applications. MacCalendar needs macOS 14 or later."
@@ -32,4 +32,4 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/*.dmg --title "MacCalendar ${GITHUB_REF_NAME#v}" --notes-file notes.md
+        run: gh release create "$GITHUB_REF_NAME" build.noindex/*.dmg --title "MacCalendar ${GITHUB_REF_NAME#v}" --notes-file notes.md

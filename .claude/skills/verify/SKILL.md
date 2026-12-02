@@ -41,7 +41,7 @@ mkdir -p .build/verify && swiftc -swift-version 5 -O .claude/skills/verify/scrip
 | `scroll --pixels <n>` | Posts one precise scroll event with no gesture phase, as smooth-scroll mice and utilities send. Negative moves to the next month once the 24-point threshold is crossed. |
 | `wait-text --text '<s>' [--timeout 3]` | Waits until a tree line contains `<s>`. Use it instead of `sleep`. |
 | `shot --out f.png` | Screenshots the panel window. Needs Screen Recording. |
-| `stop` | Quits the instance this run started, deletes `<run>/instance`, and keeps `<run>/evidence`. |
+| `stop` | Quits the instance this run started, unregisters its copy from Launch Services, deletes `<run>/instance`, and keeps `<run>/evidence`. |
 
 ## Launch
 
@@ -52,7 +52,7 @@ zsh .claude/skills/verify/scripts/macal-ctl launch --run $R
 
 The instance is ready when the command prints `ready pid=<n>`, which only happens after its menu bar icon is visible to Accessibility. A fresh release build takes about 10 to 60 seconds. `.verify-artifacts/` is gitignored.
 
-**Isolation:** each run gets its own app copy under `$R/instance`, and every command matches on PID plus that bundle path. The user's own copy (from `build/` or `/Applications`) can keep running alongside. Never drive or kill it. Two concurrent runs are fine as long as they use different `--run` dirs, but each adds another calendar icon to the menu bar.
+**Isolation:** each run gets its own app copy under `$R/instance`, and every command matches on PID plus that bundle path. The user's own copy (in `/Applications`) can keep running alongside. Never drive or kill it. Two concurrent runs are fine as long as they use different `--run` dirs, but each adds another calendar icon to the menu bar.
 
 ## Doctor
 
@@ -104,7 +104,7 @@ zsh .claude/skills/verify/scripts/macal-ctl stop --run $R
 ls $R/evidence
 ```
 
-`stop` quits only the PID recorded for this run, and only if its bundle path is inside `$R`. It then deletes `$R/instance`. Evidence stays. Run `stop` after every failed attempt too. Never use `pkill`/`killall MacCalendar`, because that would kill the user's own copy. Delete old `.verify-artifacts/` runs only when the user asks.
+`stop` quits only the PID recorded for this run, and only if its bundle path is inside `$R`. It then unregisters the copy from Launch Services, so the Apps panel does not keep listing it, and deletes `$R/instance`. `launch` does the same to a leftover instance. Evidence stays. Run `stop` after every failed attempt too. Never use `pkill`/`killall MacCalendar`, because that would kill the user's own copy. Delete old `.verify-artifacts/` runs only when the user asks.
 
 ## Gotchas
 

@@ -31,8 +31,8 @@ You need Xcode 26 or later.
 
 ```sh
 swift test               # run the unit tests
-zsh scripts/bundle.sh    # build build/MacCalendar.app, universal and ad-hoc signed
-zsh scripts/package.sh   # build build/MacCalendar-<version>.dmg
+zsh scripts/bundle.sh    # build build.noindex/MacCalendar.app, universal and ad-hoc signed
+zsh scripts/package.sh   # build build.noindex/MacCalendar-<version>.dmg
 ```
 
 To sign and notarize the DMG, set `SIGN_IDENTITY` and `NOTARY_PROFILE` before you run `scripts/package.sh`. The comment at the top of the script describes both.
