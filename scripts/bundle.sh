@@ -11,6 +11,8 @@ bin="$(swift build -c release $arch_flags --show-bin-path)/MacCalendar"
 # MacCalendar in the Apps panel next to the installed one.
 app="build.noindex/MacCalendar.app"
 
+# Unregister a copy launched from here earlier, or the Apps panel keeps listing it after rm.
+/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister -u "$app" 2>/dev/null || true
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/MacCalendar"

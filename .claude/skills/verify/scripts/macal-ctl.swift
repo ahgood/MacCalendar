@@ -41,6 +41,8 @@ let appURL = instanceDir.appendingPathComponent("MacCalendar.app")
 let pidFile = instanceDir.appendingPathComponent("pid")
 let evidenceDir = runDir.appendingPathComponent("evidence")
 
+let lsregister = "/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister"
+
 @discardableResult
 func shell(_ launchPath: String, _ args: [String]) -> (status: Int32, output: String) {
     let process = Process()
@@ -53,6 +55,16 @@ func shell(_ launchPath: String, _ args: [String]) -> (status: Int32, output: St
     let data = pipe.fileHandleForReading.readDataToEndOfFile()
     process.waitUntilExit()
     return (process.terminationStatus, String(decoding: data, as: UTF8.self))
+}
+
+/// `open` registers each copy with Launch Services, and the Apps panel keeps listing a registered
+/// copy after its bundle is deleted, so unregister it first. `-u` also clears a path already gone,
+/// but then reports not found (-10814) when nothing was registered, so only a real copy warns.
+func removeInstance() {
+    let existed = fm.fileExists(atPath: appURL.path)
+    let result = shell(lsregister, ["-u", appURL.path])
+    if existed, result.status != 0 { print("warning: lsregister -u \(appURL.path) failed: \(result.output)") }
+    try? fm.removeItem(at: instanceDir)
 }
 
 func poll(timeout: TimeInterval, _ condition: () -> Bool) -> Bool {
@@ -211,7 +223,7 @@ case "launch":
     let binDir = shell("/usr/bin/env", ["swift", "build", "-c", "release", "--show-bin-path"])
         .output.trimmingCharacters(in: .whitespacesAndNewlines)
 
-    try? fm.removeItem(at: instanceDir)
+    removeInstance()
     do {
         try fm.createDirectory(at: appURL.appendingPathComponent("Contents/MacOS"), withIntermediateDirectories: true)
         try fm.createDirectory(at: appURL.appendingPathComponent("Contents/Resources"), withIntermediateDirectories: true)
@@ -395,13 +407,7 @@ case "stop":
     } else {
         print("no instance running")
     }
-    // `open` registers the copy with Launch Services, which keeps listing it in the Apps panel
-    // after the bundle is deleted.
-    if fm.fileExists(atPath: appURL.path) {
-        shell("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
-              ["-u", appURL.path])
-    }
-    try? fm.removeItem(at: instanceDir)
+    removeInstance()
     print("evidence kept at \(evidenceDir.path)")
 
 default:
