@@ -395,6 +395,12 @@ case "stop":
     } else {
         print("no instance running")
     }
+    // `open` registers the copy with Launch Services, which keeps listing it in the Apps panel
+    // after the bundle is deleted.
+    if fm.fileExists(atPath: appURL.path) {
+        shell("/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister",
+              ["-u", appURL.path])
+    }
     try? fm.removeItem(at: instanceDir)
     print("evidence kept at \(evidenceDir.path)")
 
