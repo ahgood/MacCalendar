@@ -1,6 +1,5 @@
 import AppKit
 import CalendarCore
-import ServiceManagement
 import SwiftUI
 
 struct CalendarPanel: View {
@@ -39,7 +38,9 @@ struct CalendarPanel: View {
 
             Divider()
 
-            PanelFooter(showToday: showToday)
+            Button("Today", action: showToday)
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(16)
         .frame(width: Self.panelWidth)
@@ -128,38 +129,6 @@ private struct ChevronButton: View {
         .onHover { isHovered = $0 }
         .help(help)
         .accessibilityLabel(help)
-    }
-}
-
-private struct PanelFooter: View {
-    let showToday: () -> Void
-
-    @State private var launchAtLogin = false
-
-    var body: some View {
-        HStack {
-            Button("Today", action: showToday)
-            Spacer()
-            Toggle("Launch at login", isOn: Binding(get: { launchAtLogin }, set: { setLaunchAtLogin($0) }))
-                .toggleStyle(.checkbox)
-        }
-        .controlSize(.small)
-        .onAppear { launchAtLogin = SMAppService.mainApp.status == .enabled }
-    }
-
-    private func setLaunchAtLogin(_ enabled: Bool) {
-        let service = SMAppService.mainApp
-        do {
-            if enabled {
-                try service.register()
-            } else {
-                try service.unregister()
-            }
-        } catch {
-            NSLog("Launch at login change failed: \(error)")
-        }
-        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
-        launchAtLogin = service.status == .enabled
     }
 }
 
