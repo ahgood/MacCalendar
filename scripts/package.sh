@@ -34,11 +34,13 @@ fi
 rm -f "$dmg"
 # On GitHub's macOS runners, XProtect scanning races the temporary volume hdiutil mounts, so
 # create fails now and then with errors such as "Permission denied" or "No such file or directory".
-for attempt in 1 2 3 4 5; do
+# https://github.com/actions/runner-images/issues/7522
+max_attempts=5
+for (( attempt = 1; ; attempt++ )); do
     hdiutil create -volname "MacCalendar" -srcfolder "$staging" -format UDZO "$dmg" && break
-    (( attempt == 5 )) && exit 1
-    echo "hdiutil create failed (attempt $attempt), retrying" >&2
     rm -f "$dmg"
+    (( attempt < max_attempts )) || { echo "hdiutil create failed $attempt times, giving up" >&2; exit 1; }
+    echo "hdiutil create failed (attempt $attempt of $max_attempts), retrying" >&2
     sleep $(( attempt * 5 ))
 done
 
