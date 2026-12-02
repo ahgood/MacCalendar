@@ -38,7 +38,9 @@ struct CalendarPanel: View {
 
             Divider()
 
-            PanelFooter(showToday: showToday)
+            Button("Today", action: showToday)
+                .controlSize(.small)
+                .frame(maxWidth: .infinity, alignment: .trailing)
         }
         .padding(16)
         .frame(width: Self.panelWidth)
@@ -127,18 +129,6 @@ private struct ChevronButton: View {
         .onHover { isHovered = $0 }
         .help(help)
         .accessibilityLabel(help)
-    }
-}
-
-private struct PanelFooter: View {
-    let showToday: () -> Void
-
-    var body: some View {
-        HStack {
-            Spacer()
-            Button("Today", action: showToday)
-        }
-        .controlSize(.small)
     }
 }
 

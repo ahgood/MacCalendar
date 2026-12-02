@@ -9,6 +9,7 @@ Inside the panel, the user moves between months the way the Windows clock flyout
 - `nav-scroll` moves one month per wheel notch. Wheel down goes to the next month, wheel up to the previous one. Each trackpad swipe moves at most one month.
 - `nav-year-boundary` rolls December over to January of the next year, and January back to December.
 - `nav-today-button` returns to the current month with the footer `Today` button.
+- `nav-footer-today-only` shows only `Today` in the footer, on the right, with no `Launch at login` or `Quit`.
 - `nav-header` returns to the current month by clicking the date at the top.
 
 ## How to get to it (user POV)
@@ -31,6 +32,7 @@ Preconditions:
 - **Precise, no phase.** Run `mc scroll --run $R --pixels -40` three times, waiting for the title between runs. The title moves forward one month each time. Close, reopen, and run it once more. The title moves forward again.
 - **Year boundary.** Press `Next month` until the title reads `January 2027`. The grid contains `desc="Friday, January 1, 2027"`.
 - **Today button.** Run `mc press --run $R --label "Today"`. The title returns to the current month.
+- **Footer holds only Today.** Run `mc tree --run $R`. The last line is `AXButton desc="Today"`, and `mc press --run $R --label "Launch at login"` fails with `no control labelled "Launch at login"`.
 - **Header.** Navigate away, then run `mc press --run $R --label "Go to today"`. The title returns to the current month.
 - **Proof.** Run `{ ...; } 2>&1 | tee $R/evidence/navigation.log`, with a `tree --out` at the far month (for example `January 2027`) and after the return to the current month.
 
