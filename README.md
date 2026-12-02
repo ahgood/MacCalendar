@@ -21,8 +21,7 @@ The app is not notarized, so macOS asks for this approval once. To confirm that 
 - To change the month, click the up and down arrows, or scroll over the panel. Scrolling down shows the next month.
 - To return to the current month, click **Today** or the date at the top.
 - Press Esc to close the panel.
-- Select **Launch at login** to start MacCalendar when you log in.
-- Right-click the calendar icon to see the version and release date, open the project on GitHub, or quit MacCalendar. This opens in the calendar's place, so only one of the two is open at a time. Right-click again or press Esc to close it.
+- Right-click the calendar icon to see the version and release date, open the project on GitHub, select **Launch at login** to start MacCalendar when you log in, or quit MacCalendar. This opens in the calendar's place, so only one of the two is open at a time. Right-click again or press Esc to close it.
 
 The first day of the week and the date formats follow your region settings.
 

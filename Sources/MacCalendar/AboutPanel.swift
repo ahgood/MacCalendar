@@ -1,5 +1,6 @@
 import AppKit
 import CalendarCore
+import ServiceManagement
 import SwiftUI
 
 struct AboutPanel: View {
@@ -28,6 +29,8 @@ struct AboutPanel: View {
                 dismiss()
             }
             MenuDivider()
+            LaunchAtLoginRow()
+            MenuDivider()
             MenuRow(title: "Quit") { NSApplication.shared.terminate(nil) }
         }
         .padding(6)
@@ -41,6 +44,35 @@ private struct MenuDivider: View {
         Divider()
             .padding(.horizontal, 10)
             .padding(.vertical, 5)
+    }
+}
+
+private struct LaunchAtLoginRow: View {
+    @State private var isOn = false
+
+    var body: some View {
+        Toggle("Launch at login", isOn: Binding(get: { isOn }, set: { setLaunchAtLogin($0) }))
+            .toggleStyle(.checkbox)
+            .font(.system(size: 13))
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.horizontal, 10)
+            .padding(.vertical, 4)
+            .onAppear { isOn = SMAppService.mainApp.status == .enabled }
+    }
+
+    private func setLaunchAtLogin(_ enabled: Bool) {
+        let service = SMAppService.mainApp
+        do {
+            if enabled {
+                try service.register()
+            } else {
+                try service.unregister()
+            }
+        } catch {
+            NSLog("Launch at login change failed: \(error)")
+        }
+        if service.status == .requiresApproval { SMAppService.openSystemSettingsLoginItems() }
+        isOn = service.status == .enabled
     }
 }
 

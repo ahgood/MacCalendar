@@ -82,8 +82,8 @@ Stable handles, exactly as they appear in the tree:
 - Month title: `AXStaticText value="<Month Year>"`.
 - Arrows: `--label "Previous month"`, `--label "Next month"`.
 - Day cells: `AXStaticText desc="<Weekday, Month D, YYYY>"`. Today's cell also has `value="Today"`.
-- Footer: `--label "Today"`, `--label "Launch at login"` (`AXCheckBox`, value `0` or `1`). There is no Quit button in the footer.
-- About (after `menu`): the same `AXWindow (AXSystemDialog)`, about 210pt wide, holding `AXStaticText value="MacCalendar"`, `value="Version <v>"`, `value="Released <date>"`, `--label "View on GitHub"`, and `--label "Quit"`. Only one of the calendar and About is open at a time.
+- Footer: `--label "Today"`. There is no Launch at login checkbox or Quit button in the footer.
+- About (after `menu`): the same `AXWindow (AXSystemDialog)`, about 210pt wide, holding `AXStaticText value="MacCalendar"`, `value="Version <v>"`, `value="Released <date>"`, `--label "View on GitHub"`, `--label "Launch at login"` (`AXCheckBox`, value `0` or `1`), and `--label "Quit"`. Only one of the calendar and About is open at a time.
 
 Check the exit code of every command. In a `{ ...; } | tee` block, `set -e` does not stop on failure, so read the log for `not in tree` or `no control` lines rather than trusting a final echo.
 
@@ -94,7 +94,7 @@ Write everything under `$R/evidence/`. It survives `stop`.
 - Save a `tree --out` before and after each action. The diff (for example the month title or the today marker) is the proof. Also keep a log of the commands and their output: `{ ...; } 2>&1 | tee $R/evidence/<feature>.log`.
 - Add `shot --out $R/evidence/<name>.png` when Screen Recording is granted. Without it, say in your report that the proof is tree-only.
 - Exercise the user path: the icon press, button presses, wheel and key events. Never call app internals or add test hooks.
-- Verify side effects separately. Quit means the process is gone: `doctor` reports `instance FAIL`. Launch at login means the checkbox value after a reopen.
+- Verify side effects separately. Quit means the process is gone: `doctor` reports `instance FAIL`. Launch at login means the About checkbox value after a reopen.
 - Your report names the feature ID, the entry point used, and the evidence files. If an entry point could not be driven (for example a click outside the panel, which the harness cannot do safely), report it as not verified. Do not count a different path in its place.
 
 ## Cleanup
@@ -110,5 +110,5 @@ ls $R/evidence
 
 - **The panel closes when focus moves elsewhere** (a click outside it, or the user switching apps). That is correct behavior, but it can happen between two tool calls. Start each drive block with `open`. It is a no-op if the calendar is already open, and it refuses while About is showing, so run `close` first.
 - **The panel keeps the month you navigated to until it closes.** The month resets to the current one only on reopen, so assert from the state you actually left the panel in.
-- **Launch at login is shared with the user's real copy.** `SMAppService.mainApp` is keyed by bundle ID, so toggling the checkbox in a verification instance changes the user's real login item. Only toggle it with the user's permission, and restore the original value.
+- **Launch at login is shared with the user's real copy.** `SMAppService.mainApp` is keyed by bundle ID, so toggling the About checkbox in a verification instance changes the user's real login item. Only toggle it with the user's permission, and restore the original value.
 - `swift test` covers the grid math (`Tests/CalendarCoreTests`). This skill covers what the user sees. One doesn't replace the other.

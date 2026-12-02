@@ -33,6 +33,5 @@ Each feature file starts with an H1 title and a paragraph describing the user-vi
 - [Open and close the panel](./panel.md) covers the menu bar icon, Esc, clicking the icon again, and reopening on the current month.
 - [Month navigation](./month-navigation.md) covers the arrows, the scroll wheel, the Today button, and the header date.
 - [Month grid](./month-grid.md) covers the today marker, leading and trailing days, the six-week layout, locale week start, and panel width.
-- [Footer: launch at login](./footer.md) covers the Launch at login checkbox and the absence of a Quit button.
-- [Status menu: about and quit](./status-menu.md) covers the About view a right-click on the menu bar icon opens in the panel, its version and release date, View on GitHub, Quit, and the rule that only one of the calendar and About is open.
+- [Status menu: about, launch at login, and quit](./status-menu.md) covers the About view a right-click on the menu bar icon opens in the panel, its version and release date, View on GitHub, the Launch at login checkbox, Quit, the footer holding only Today, and the rule that only one of the calendar and About is open.
 - [Packaging for sharing](./packaging.md) covers `scripts/package.sh` and the shareable DMG.
